@@ -24,11 +24,11 @@ def place(screen: QRect) -> tuple[QRect, dict]:
 
 
 class Questium(Module):
-    defaults: ClassVar[dict] = {"shortcut": "alt+space"}
+    defaults: ClassVar[dict] = {"shortcut": "alt+space", "files": True, "clips": True, "engine": "google"}
 
     def __init__(self, qt, manifest=None, folder=HERE, host=None, backend=None) -> None:
         super().__init__(qt, manifest or Manifest.load(HERE / "module.json"), folder, host=host)
-        self.search = Search(self.i18n, module_root(self.manifest.id), backend=backend, neighbour=self.neighbour, own_id=self.manifest.id)
+        self.search = Search(self.i18n, module_root(self.manifest.id), backend=backend, neighbour=self.neighbour, own_id=self.manifest.id, option=self.settings.get)
         self.search.closing.connect(self._close)
         self._typed = ""
 

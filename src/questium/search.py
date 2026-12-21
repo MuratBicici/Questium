@@ -192,7 +192,8 @@ class Search(QObject):
     _came = Signal(str, int, object)  # from the worker: what, for which search, the result
     _picture_came = Signal(str, str)
 
-    def __init__(self, i18n, folder: Path, backend=None, neighbour=None, own_id: str = "questium", modules=registry.installed) -> None:
+    def __init__(self, i18n, folder: Path, backend=None, neighbour=None, own_id: str = "questium", modules=registry.installed,
+                 option=lambda key: {"files": True, "clips": True, "engine": "google"}[key]) -> None:
         super().__init__()
         if backend is None:
             from .system import Backend
@@ -200,7 +201,7 @@ class Search(QObject):
             backend = Backend()
         self.i18n, self.folder, self.backend, self.own_id = i18n, folder, backend, own_id
         self._neighbour = neighbour or (lambda _id: None)
-        self._modules = modules
+        self._modules, self._option = modules, option
         self.model = Rows()
         self._pictures = Pictures(folder / "pictures", backend.picture, lambda key, url: self._picture_came.emit(key, url))
         self._emoji_pictures = Pictures(folder / "emoji", lambda char, _icon_only: render_emoji(char), lambda key, url: self._picture_came.emit(key, url),
@@ -246,6 +247,10 @@ class Search(QObject):
     def frequent(self):
         return self._frequent
 
+    @Property("QVariantList", constant=True)
+    def engines(self):
+        return [{"id": key, "name": catalog.WEB[shortcut][0]} for key, shortcut in catalog.ENGINES.items()]
+
     @Property(bool, notify=stateChanged)
     def busy(self):
         return self._busy
@@ -277,10 +282,10 @@ class Search(QObject):
         self._confirm, self._run_first = "", None
         self._files = []
         typed = text.strip()
-        wants_files = self._mode in ("all", "files") and len(typed) >= 2 and not typed.startswith(":") and not calc.calculate(typed)
+        wants_files = self._mode in ("all", "files") and self._option("files") and len(typed) >= 2 and not typed.startswith(":") and not calc.calculate(typed)
         if wants_files:
             self._jobs.put(("files", self._generation, typed))
-        if self._mode == "clipboard" and self._clips is None:
+        if self._mode == "clipboard" and self._option("clips") and self._clips is None:
             self._jobs.put(("clips", self._generation, None))
             wants_files = True
         self._busy = wants_files
@@ -576,8 +581,9 @@ class Search(QObject):
             url = typed if typed.startswith("http") else "https://" + typed
             found.append({"key": f"web:{url}", "kind": "web", "title": typed, "subtitle": self.i18n.text("open_site"), "glyph": "globe", "hint": "open"})
         if not found:
-            url = catalog.web_address("g", typed, language)
-            found.append({"key": f"web:{url}", "kind": "web", "title": typed, "subtitle": self.i18n.text("search_on", site="Google"), "glyph": "globe", "hint": "search"})
+            engine = catalog.ENGINES.get(self._option("engine"), "g")
+            url = catalog.web_address(engine, typed, language)
+            found.append({"key": f"web:{url}", "kind": "web", "title": typed, "subtitle": self.i18n.text("search_on", site=catalog.WEB[engine][0]), "glyph": "globe", "hint": "search"})
         return found
 
     def _find_emoji(self, typed: str) -> list[dict]:
@@ -658,7 +664,8 @@ class Search(QObject):
             seen = {r["key"] for r in rows}
             files = [f for f in self._files if f["key"] not in seen]
             if self._mode == "all":
-                web = [r for r in rows if r["kind"] == "web" and r["subtitle"] == self.i18n.text("search_on", site="Google")]
+                engine = catalog.WEB[catalog.ENGINES.get(self._option("engine"), "g")][0]
+                web = [r for r in rows if r["kind"] == "web" and r["subtitle"] == self.i18n.text("search_on", site=engine)]
                 rest = [r for r in rows if r not in web]
                 rows = rest + files[:8] + web
             else:

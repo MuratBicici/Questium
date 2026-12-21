@@ -81,5 +81,10 @@
   "wifi_on": "Turn Wi-Fi on",
   "wifi_off": "Turn Wi-Fi off",
   "bt_on": "Turn Bluetooth on",
-  "bt_off": "Turn Bluetooth off"
+  "bt_off": "Turn Bluetooth off",
+  "what_to_search": "Search",
+  "search_files": "Files",
+  "search_clips": "Clipboard history",
+  "search_clips_hint": "What Windows itself keeps (Win+V).",
+  "web_engine": "On the web, search with"
 }

@@ -67,10 +67,12 @@ COMMANDS = [
 CONFIRM = {"command:sleep", "command:restart", "command:shutdown"}  # a second Enter
 
 WEB = {"g": ("Google", "https://www.google.com/search?q={}"), "yt": ("YouTube", "https://www.youtube.com/results?search_query={}"),
+       "ddg": ("DuckDuckGo", "https://duckduckgo.com/?q={}"), "bing": ("Bing", "https://www.bing.com/search?q={}"),
        "gh": ("GitHub", "https://github.com/search?q={}"), "w": ("Wikipedia", "https://{lang}.wikipedia.org/w/index.php?search={}"),
        "r": ("Reddit", "https://www.reddit.com/search/?q={}"), "mal": ("MyAnimeList", "https://myanimelist.net/search/all?q={}"),
        "çev": ("Translate", "https://translate.google.com/?sl=auto&tl={lang}&text={}"), "harita": ("Maps", "https://www.google.com/maps/search/{}")}
 WEB["cev"] = WEB["çev"]
+ENGINES = {"google": "g", "duckduckgo": "ddg", "bing": "bing"}  # for words that match nothing else
 WEB["map"] = WEB["maps"] = WEB["harita"]
 
 

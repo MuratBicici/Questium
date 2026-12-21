@@ -1,8 +1,10 @@
 {
   "id": "questium",
   "name": "Questium",
-  "version": "0.1.0",
-  "engine": "0.2.2",
+  "version": "0.2.0",
+  "engine": "0.3.0",
+  "update": "MuratBicici/Questium",
+  "needs": ["comtypes", "winrt.system", "winrt.windows.foundation", "winrt.windows.foundation.collections", "winrt.windows.applicationmodel.datatransfer"],
   "icon": "icon.png",
   "summary": { "en": "Search: apps, files, windows, settings, sums, the clipboard and emoji", "tr": "Arama: uygulamalar, dosyalar, pencereler, ayarlar, hesap, pano ve emoji" },
   "commands": ["show", "settings"],

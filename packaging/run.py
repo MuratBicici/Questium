@@ -1,5 +1,3 @@
-import sys
+from iumkit.launch import main
 
-from questium.main import main
-
-sys.exit(main())
+main("questium")

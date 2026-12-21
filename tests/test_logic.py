@@ -31,10 +31,11 @@ def wait(qt, until, seconds=3.0):
 def make(qt, tmp_path):
     made = []
 
-    def build(language="tr", neighbours=None, modules=(), **backend):
+    def build(language="tr", neighbours=None, modules=(), options={}, **backend):  # noqa: B006  (only read)
         fake = FakeBackend(apps=backend.pop("apps", APPS), **backend)
         search = Search(I18n(HERE / "lang", language), tmp_path / "data", backend=fake, neighbour=lambda i: (neighbours or {}).get(i),
-                        modules=lambda: list(modules))
+                        modules=lambda: list(modules),
+                        option=lambda key: {"files": True, "clips": True, "engine": "google", **options}[key])
         made.append(search)
         assert wait(qt, lambda: search._apps)
         search.opening()
@@ -129,6 +130,19 @@ def test_files_come_later_and_go_below_what_answers_at_once(make, qt):
     search.ask("plan", "files")
     assert wait(qt, lambda: not search.busy)
     assert keys(search) == ["file:C:\\disk\\plan.txt"]
+
+
+def test_the_settings_choose_where_to_look(make, qt):
+    options = {"files": False, "clips": False, "engine": "duckduckgo"}
+    search, _ = make(files=[("C:\\Users\\m\\spotify notes.txt", False)], clips=(0, ["copied"]), options=options)
+    search.ask("spotify", "all")
+    assert not search.busy  # nobody was sent to look for files
+    assert keys(search)[-1] == "web:https://duckduckgo.com/?q=spotify"
+    assert {e["id"] for e in search.engines} == set(catalog.ENGINES)
+    options["files"] = True
+    search.ask("spotify", "all")
+    assert wait(qt, lambda: not search.busy)
+    assert keys(search)[-1] == "web:https://duckduckgo.com/?q=spotify"  # below the files, whatever the engine
 
 
 def test_a_slow_answer_to_an_old_search_is_thrown_away(make, qt):
@@ -299,7 +313,7 @@ def test_the_manifest_can_be_hosted():
     manifest = Manifest.load(HERE / "module.json")
     module_name, _, class_name = manifest.entry.partition(":")
     assert getattr(importlib.import_module(module_name), class_name).__name__ == "Questium"
-    assert manifest.engine == "0.2.2" and "show" in manifest.commands
+    assert manifest.engine == "0.3.0" and "show" in manifest.commands
 
 
 def test_emoji_are_drawn_as_pictures_away_from_the_window_and_the_first_page_early(make, qt):

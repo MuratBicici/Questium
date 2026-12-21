@@ -1,6 +1,6 @@
-; iscc /DVersion=0.1.0 packaging\questium.iss   (after PyInstaller)
+; iscc /DVersion=0.2.0 packaging\questium.iss   (after PyInstaller)
 #ifndef Version
-  #define Version "0.1.0"
+  #define Version "0.2.0"
 #endif
 
 [Setup]
@@ -37,7 +37,11 @@ Source: "..\dist\Questium\*"; DestDir: "{app}"; Flags: recursesubdirs ignorevers
 Name: "{autoprograms}\Questium"; Filename: "{app}\Questium.exe"
 
 [Run]
+; Known to the other ium programs from now on, also when it is never started on its own (Corium runs it inside itself)
+Filename: "{app}\Questium.exe"; Parameters: "--register"; Flags: runhidden waituntilterminated
 Filename: "{app}\Questium.exe"; Description: "{cm:LaunchProgram,Questium}"; Flags: nowait postinstall skipifsilent
+; A silent update: what was running runs again
+Filename: "{app}\Questium.exe"; Parameters: "--wait"; Flags: nowait; Check: WasRunning
 
 [UninstallRun]
 Filename: "{app}\Questium.exe"; Parameters: "--quit"; RunOnceId: "Quit"; Flags: skipifdoesntexist
@@ -46,8 +50,24 @@ Filename: "{app}\Questium.exe"; Parameters: "--quit"; RunOnceId: "Quit"; Flags: 
 ; The settings stay, the copies of the program icons go
 Type: filesandordirs; Name: "{localappdata}\ium\questium\icons"
 Type: files; Name: "{localappdata}\ium\modules\questium.json"
+Type: filesandordirs; Name: "{localappdata}\ium\packs\questium"
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Code]
+var
+  Running: Boolean;
+
+function WasRunning(): Boolean;
+begin
+  if Running then
+  begin
+    Sleep(2000);  // Corium, if it ran the module, takes it back when it is registered; then no copy of its own is started
+    if FileExists(ExpandConstant('{localappdata}\ium\questium\running.lock')) then
+      Running := False;
+  end;
+  Result := Running;
+end;
+
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
   if Step = usPostUninstall then
@@ -60,6 +80,7 @@ var
 begin
   if FileExists(ExpandConstant('{app}\Questium.exe')) then
   begin
+    Running := WizardSilent and FileExists(ExpandConstant('{localappdata}\ium\questium\running.lock'));
     Exec(ExpandConstant('{app}\Questium.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Sleep(1500);
   end;

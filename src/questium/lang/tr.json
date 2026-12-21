@@ -81,5 +81,10 @@
   "wifi_on": "Wi-Fi'ı aç",
   "wifi_off": "Wi-Fi'ı kapat",
   "bt_on": "Bluetooth'u aç",
-  "bt_off": "Bluetooth'u kapat"
+  "bt_off": "Bluetooth'u kapat",
+  "what_to_search": "Arama",
+  "search_files": "Dosyalar",
+  "search_clips": "Pano geçmişi",
+  "search_clips_hint": "Windows'un kendi tuttuğu geçmiş (Win+V).",
+  "web_engine": "İnternette şununla ara"
 }

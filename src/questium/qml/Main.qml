@@ -6,7 +6,7 @@ Item {
     id: root
     readonly property var t: i18n.t
     readonly property var c: theme.colors
-    readonly property var modes: ["all", "apps", "files", "windows", "clipboard", "emoji"]
+    readonly property var modes: ["all", "apps", "files", "windows", "clipboard", "emoji"].filter(m => m === "files" ? settings.values.files : m === "clipboard" ? settings.values.clips : true)
     readonly property string iconFont: ["Segoe Fluent Icons", "Segoe MDL2 Assets"].find(f => Qt.fontFamilies().indexOf(f) >= 0) || "Segoe MDL2 Assets"
     property string panel: ""                 // "" or "settings"
     property string typed: ""                 // text another module handed over (Domium): it is in the box when the window opens
@@ -111,7 +111,7 @@ Item {
         objectName: "card"
         x: 10; y: 10 - (1 - root.shown) * 26
         width: parent.width - 20
-        height: root.panel ? settingsPage.implicitHeight + 40 : 72 + modeRow.height + results.height
+        height: root.panel ? Math.min(root.height - 20, settingsPage.wanted + 36) : 72 + modeRow.height + results.height
         radius: 28; border { width: 1; color: root.c.border }
         opacity: Math.min(1, root.shown * 1.4); scale: 0.95 + 0.05 * root.shown; transformOrigin: Item.Top
         clip: true
@@ -409,22 +409,23 @@ Item {
             }
         }
 
-        Column {  // ---------- settings ----------
+        SettingsPage {  // ---------- settings ----------
             id: settingsPage
-            x: 20; y: 20; width: parent.width - 40; spacing: 14
+            objectName: "settingsPage"
+            x: 20; y: 18; width: parent.width - 40; height: parent.height - 36; settingsCorner: 18
             opacity: root.panel ? 1 : 0; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
-            Item {
-                width: parent.width; height: 38
-                Text {
-                    objectName: "backButton"
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: ""; color: back.containsMouse ? root.c.accent : root.c.text; font { family: root.iconFont; pixelSize: 16 }
-                    MouseArea { id: back; anchors { fill: parent; margins: -10 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.panel = ""; input.forceActiveFocus() } }
-                }
-                Label { x: 34; anchors.verticalCenter: parent.verticalCenter; text: root.t.settings; font { pixelSize: 21; weight: Font.Bold } }
+            onBack: { root.panel = ""; input.forceActiveFocus() }
+            backButton: Text {
+                text: ""; color: back.containsMouse ? root.c.accent : root.c.text; font { family: root.iconFont; pixelSize: 16 }
+                MouseArea { id: back; anchors { fill: parent; margins: -10 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: settingsPage.back() }
             }
-            GeneralSettings { width: parent.width }
+            SettingsGroup {
+                title: root.t.what_to_search
+                SettingSwitch { key: "files"; text: root.t.search_files }
+                SettingSwitch { key: "clips"; text: root.t.search_clips; hint: root.t.search_clips_hint }
+                SettingChoice { key: "engine"; text: root.t.web_engine; options: search.engines }
+            }
         }
     }
 
