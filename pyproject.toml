@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Murat Emre Biçici" }]
 requires-python = ">=3.12"
 dependencies = [
-    "iumkit>=0.3.0,<0.4",
+    "iumkit>=0.3.3,<0.4",
     "PySide6-Essentials>=6.8",
     "comtypes>=1.4; sys_platform == 'win32'",
     "winrt-runtime>=3.2,<4; sys_platform == 'win32'",

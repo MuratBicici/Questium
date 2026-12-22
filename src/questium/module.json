@@ -2,7 +2,7 @@
   "id": "questium",
   "name": "Questium",
   "version": "0.2.0",
-  "engine": "0.3.0",
+  "engine": "0.3.3",
   "update": "MuratBicici/Questium",
   "needs": ["comtypes", "winrt.system", "winrt.windows.foundation", "winrt.windows.foundation.collections", "winrt.windows.applicationmodel.datatransfer"],
   "icon": "icon.png",

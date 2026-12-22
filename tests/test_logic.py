@@ -308,12 +308,13 @@ def test_the_usage_seed_lifts_apps_windows_started_often(make):
 def test_the_manifest_can_be_hosted():
     import importlib
 
-    from iumkit.manifest import Manifest
+    from iumkit import __version__
+    from iumkit.manifest import Manifest, engine_fits
 
     manifest = Manifest.load(HERE / "module.json")
     module_name, _, class_name = manifest.entry.partition(":")
     assert getattr(importlib.import_module(module_name), class_name).__name__ == "Questium"
-    assert manifest.engine == "0.3.0" and "show" in manifest.commands
+    assert engine_fits(manifest.engine, __version__) and "show" in manifest.commands
 
 
 def test_emoji_are_drawn_as_pictures_away_from_the_window_and_the_first_page_early(make, qt):

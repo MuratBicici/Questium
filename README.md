@@ -20,6 +20,12 @@ Nothing leaves the computer except what the web rows open in the browser.
 
 Open it with Alt+Space, from its tray icon, or with `questium --show`.
 
+## Installing it
+
+Windows 10 (1809) or later, 64-bit. With [Corium](https://github.com/MuratBicici/Corium), add Questium from Corium's list; that is the smallest download.
+On its own: download `Questium-<version>-setup.exe` from the latest release and open it; no administrator rights are needed.
+The files are not signed, so Windows may say that it does not know the publisher. The portable zip runs from any folder and keeps its data there.
+
 ## Settings and updates
 
 Whether files and the clipboard are searched, and the search engine. Alone, the settings also hold the shortcut, the language, the look of the ium family (dark or light, the wallpaper's colours or your
