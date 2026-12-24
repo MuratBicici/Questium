@@ -226,9 +226,13 @@ Item {
             Item {
                 id: results
                 y: 72 + modeRow.height; width: parent.width; clip: true
-                readonly property int lines: Math.min(8, list.count)
+                // Whole lines only, and no more than the screen has room for (the line at the foot takes 46)
+                readonly property int room: root.height - 20 - y - 46
+                readonly property int most: Math.max(2, Math.min(8, Math.floor(room / 56)))
+                readonly property int mostEmoji: Math.max(2, Math.min(6, Math.floor(room / 66)))
+                readonly property int lines: Math.min(most, list.count)
                 readonly property real wanted: root.empty ? (search.frequent.length ? Math.ceil(search.frequent.length / 4) * 104 + 16 : 46)
-                                              : root.grid ? (emoji.count ? Math.min(6, Math.ceil(emoji.count / 10)) * 66 + 46 : 70)
+                                              : root.grid ? (emoji.count ? Math.min(mostEmoji, Math.ceil(emoji.count / 10)) * 66 + 46 : 70)
                                               : list.count ? lines * 56 + 46 : (search.busy ? Math.max(70, height) : 70)
                 height: wanted
                 Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -291,13 +295,13 @@ Item {
                 ListView {
                     id: list
                     objectName: "list"
-                    x: 12; y: 0; width: parent.width - 24; height: 8 * 56
+                    x: 12; y: 0; width: parent.width - 24; height: results.most * 56
                     visible: opacity > 0; opacity: !root.empty && !root.grid ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 140 } }
                     clip: true; boundsBehavior: Flickable.StopAtBounds; cacheBuffer: 200
                     model: root.grid ? null : search.rows
                     highlightMoveDuration: 170; highlightMoveVelocity: -1; highlightResizeDuration: 0
-                    preferredHighlightBegin: 0; preferredHighlightEnd: Math.min(8 * 56, results.wanted - 46); highlightRangeMode: ListView.ApplyRange
+                    preferredHighlightBegin: 0; preferredHighlightEnd: Math.min(height, results.wanted - 46); highlightRangeMode: ListView.ApplyRange
                     highlight: Rectangle { radius: 16; color: root.faded(root.c.accent, 0.18); border { width: 1.5; color: root.faded(root.c.accent, 0.7) } }
                     add: Transition {
                         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 170 }
@@ -365,7 +369,7 @@ Item {
                 GridView {
                     id: emoji
                     objectName: "emoji"
-                    x: 14; width: parent.width - 28; height: 6 * 66
+                    x: 14; width: parent.width - 28; height: results.mostEmoji * 66
                     visible: root.grid; clip: true; boundsBehavior: Flickable.StopAtBounds
                     cellWidth: width / 10; cellHeight: 66
                     model: root.grid ? search.rows : null

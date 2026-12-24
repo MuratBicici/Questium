@@ -1,7 +1,7 @@
 {
   "id": "questium",
   "name": "Questium",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "engine": "0.3.4",
   "update": "MuratBicici/Questium",
   "needs": ["comtypes", "winrt.system", "winrt.windows.foundation", "winrt.windows.foundation.collections", "winrt.windows.applicationmodel.datatransfer"],
