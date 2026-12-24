@@ -43,9 +43,6 @@ Filename: "{app}\Questium.exe"; Description: "{cm:LaunchProgram,Questium}"; Flag
 ; A silent update: what was running runs again
 Filename: "{app}\Questium.exe"; Parameters: "--wait"; Flags: nowait; Check: WasRunning
 
-[UninstallRun]
-Filename: "{app}\Questium.exe"; Parameters: "--quit"; RunOnceId: "Quit"; Flags: skipifdoesntexist
-
 [UninstallDelete]
 ; The settings stay, the copies of the program icons go
 Type: filesandordirs; Name: "{localappdata}\ium\questium\icons"
@@ -54,6 +51,26 @@ Type: filesandordirs; Name: "{app}\_internal"
 [Code]
 var
   Running: Boolean;
+
+procedure Quit();  // and wait until Windows lets the program's file go: what still runs cannot be replaced or deleted
+var
+  Code, Tries: Integer;
+  Taken: TFileStream;
+begin
+  if not FileExists(ExpandConstant('{app}\Questium.exe')) then
+    Exit;
+  Exec(ExpandConstant('{app}\Questium.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  for Tries := 1 to 80 do
+  begin
+    Sleep(250);
+    try
+      Taken := TFileStream.Create(ExpandConstant('{app}\Questium.exe'), fmOpenReadWrite);
+      Taken.Free;
+      Exit;
+    except
+    end;
+  end;
+end;
 
 function WasRunning(): Boolean;
 begin
@@ -70,6 +87,8 @@ procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Packs: String;
 begin
+  if Step = usUninstall then
+    Quit();
   if Step = usPostUninstall then
   begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Questium');
@@ -83,14 +102,8 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-var
-  Code: Integer;
 begin
-  if FileExists(ExpandConstant('{app}\Questium.exe')) then
-  begin
-    Running := WizardSilent and FileExists(ExpandConstant('{localappdata}\ium\questium\running.lock'));
-    Exec(ExpandConstant('{app}\Questium.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
-    Sleep(1500);
-  end;
+  Running := WizardSilent and FileExists(ExpandConstant('{app}\Questium.exe')) and FileExists(ExpandConstant('{localappdata}\ium\questium\running.lock'));
+  Quit();
   Result := '';
 end;
