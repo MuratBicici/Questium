@@ -20,6 +20,8 @@
   "tab_hint": "Tab ile değiştir",
   "frequent_empty": "Sık açtıkların burada birikir",
   "results": "{n} sonuç",
+  "one_result": "1 sonuç",
+  "start_typing": "Yazmaya başlayınca sonuçlar burada görünür",
   "sure": "Emin misin? Tekrar Enter",
   "nothing": "Bir şey bulunamadı",
   "clipboard_off": "Pano geçmişi kapalı. Win+V ile ya da Ayarlar'dan açabilirsin.",

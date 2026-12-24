@@ -49,13 +49,13 @@ def show(v: float, comma: bool = False) -> str:
     return text.replace(".", ",") if comma else text
 
 
-def calculate(text: str) -> tuple[str, str] | None:
+def calculate(text: str, language: str = "en") -> tuple[str, str] | None:
     """(the sum, its result), or None when it is not a sum."""
     s = text.strip().lower().rstrip("= ").replace("×", "*").replace("÷", "/").replace("−", "-").replace("^", "**")
     if not s or len(s) > 120 or not re.search(r"\d|pi", s):
         return None
-    comma = bool(re.search(r"\d,\d", s)) and not re.search(r"\d\.\d", s)
-    if comma:
+    dot, comma = re.search(r"\d\.\d", s), re.search(r"\d,\d", s)
+    if comma and not dot:
         s = re.sub(r"(\d),(\d)", r"\1.\2", s)
     s = re.sub(r"(?<=\d)\s*x\s*(?=[\d(])", "*", s)
     number = r"(\d+(?:\.\d+)?)"
@@ -73,7 +73,7 @@ def calculate(text: str) -> tuple[str, str] | None:
         return None
     if isinstance(v, complex) or math.isnan(v) or math.isinf(v):
         return None
-    return text.strip().rstrip("= "), show(v, comma)
+    return text.strip().rstrip("= "), show(v, not dot and bool(comma or language == "tr"))
 
 
 # kind: {unit: (factor, other spellings)}. The keys are what is shown; LABELS gives them in Turkish.
@@ -112,7 +112,7 @@ def convert(text: str, language: str = "en") -> tuple[str, str] | None:
     m = re.fullmatch(r"(-?\d+(?:[.,]\d+)?)\s*([^\d\s=][^\s=]*(?: mili)?)(?:\s*(?:=|kaç|kac|to|in|->)?\s*([^\d\s=?]\S*?(?: mili)?)?)?(?:\s*\??)", s)
     if not m:
         return None
-    comma = "," in m[1]
+    comma = "," in m[1] or (language == "tr" and "." not in m[1])
     amount = float(m[1].replace(",", "."))
 
     def find(name):

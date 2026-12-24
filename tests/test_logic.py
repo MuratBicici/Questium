@@ -10,7 +10,7 @@ from iumkit.i18n import I18n
 
 from questium import calc, catalog
 from questium.match import fold, score
-from questium.search import Search, _emoji_title, load_emoji, module_command
+from questium.search import Rows, Search, _emoji_title, load_emoji, module_command
 
 HERE = Path(__file__).resolve().parents[1] / "src" / "questium"
 APPS = [("Visual Studio Code", "Microsoft.VisualStudioCode"), ("Spotify", "SpotifyAB.Spotify"), ("Steam", "C:\\Steam\\steam.exe"),
@@ -67,7 +67,10 @@ def test_sums_and_conversions():
     assert calc.calculate("2**100000") is None
     assert calc.calculate("__import__('os')") is None
     assert calc.calculate("2024") is None
-    assert calc.convert("5 km kaç mil", "tr") == ("5 km", "3.106856 mil")
+    assert calc.convert("5 km kaç mil", "tr") == ("5 km", "3,106856 mil")  # written the way the language writes it
+    assert calc.convert("5.5 km kaç mil", "tr")[1] == "3.417542 mil"  # unless a point was typed
+    assert calc.calculate("1/4", "tr")[1] == "0,25"
+    assert calc.calculate("1/4")[1] == "0.25"
     assert calc.convert("5 km to mi", "en") == ("5 km", "3.106856 mi")
     assert calc.convert("100 c")[1] == "212 °F"
     assert calc.convert("5 km kaç kg") is None
@@ -450,3 +453,17 @@ def test_quick_settings_only_with_gubernium(make, qt):
     assert keys(search)[0] == "quick:dark" and search.model.rows[0]["title"] == "Açık moda geç"
     search.run("quick:dark", False)
     assert gubernium.done == [("brightness", 50), ("turn", "wifi", False), ("turn", "bt", True), ("dark", False)]
+
+
+def test_another_question_puts_every_row_in_its_place_without_moving_it():
+    rows = Rows()
+    moved, seen = [], []
+    rows.rowsAboutToBeMoved.connect(lambda *a: moved.append(1))
+    rows.rowsInserted.connect(lambda parent, first, last: seen.append(("in", first, last)))
+    rows.rowsRemoved.connect(lambda parent, first, last: seen.append(("out", first, last)))
+    make = lambda *names: [{"key": n, "title": n} for n in names]
+    rows.replace(make("a", "b", "c", "d"))
+    rows.replace(make("d", "a"))
+    rows.replace(make("x", "d", "a"))
+    assert [r["key"] for r in rows.rows] == ["x", "d", "a"]
+    assert not moved and seen == [("in", 0, 3), ("out", 2, 3), ("in", 2, 2)]

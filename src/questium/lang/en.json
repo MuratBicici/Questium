@@ -20,6 +20,8 @@
   "tab_hint": "Tab to switch",
   "frequent_empty": "What you open often gathers here",
   "results": "{n} results",
+  "one_result": "1 result",
+  "start_typing": "Results show here as you type",
   "sure": "Sure? Press Enter again",
   "nothing": "Nothing found",
   "clipboard_off": "The clipboard history is off. Turn it on with Win+V or in Settings.",

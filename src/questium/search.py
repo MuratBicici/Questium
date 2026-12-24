@@ -73,6 +73,23 @@ class Rows(QAbstractListModel):
                 self.rows[i] = row
                 self.dataChanged.emit(self.index(i), self.index(i))
 
+    def replace(self, rows: list[dict]) -> None:
+        """The answer to another question: every place shows its new row at once. Moving the rows that happen to be in both would send
+        them flying across the list at every key pressed."""
+        both = min(len(rows), len(self.rows))
+        if len(self.rows) > both:
+            self.beginRemoveRows(QModelIndex(), both, len(self.rows) - 1)
+            del self.rows[both:]
+            self.endRemoveRows()
+        for i in range(both):
+            if self.rows[i] != rows[i]:
+                self.rows[i] = rows[i]
+                self.dataChanged.emit(self.index(i), self.index(i))
+        if len(rows) > both:
+            self.beginInsertRows(QModelIndex(), both, len(rows) - 1)
+            self.rows.extend(rows[both:])
+            self.endInsertRows()
+
     def find(self, key: str) -> int:
         return next((i for i, r in enumerate(self.rows) if r["key"] == key), -1)
 
@@ -290,7 +307,7 @@ class Search(QObject):
             wants_files = True
         self._busy = wants_files
         self._instant = self._find(typed)
-        self._show()
+        self._show(asked=True)
 
     @Slot(result=bool)
     def waitForFirst(self) -> bool:
@@ -406,7 +423,7 @@ class Search(QObject):
 
     def _find_sums(self, typed: str, language: str) -> list[dict]:
         found = []
-        sum_ = calc.calculate(typed)
+        sum_ = calc.calculate(typed, language)
         if sum_:
             found.append({"key": f"sum:{sum_[1]}", "kind": "sum", "title": sum_[1], "subtitle": sum_[0] + " =", "glyph": "calc", "hint": "copy"})
         converted = calc.convert(typed, language)
@@ -658,7 +675,7 @@ class Search(QObject):
         if any(self._pics.get(f["key"]) == picture for f in self._frequent):
             self._make_frequent()
 
-    def _show(self) -> None:
+    def _show(self, asked: bool = False) -> None:
         rows = self._instant
         if self._files:
             seen = {r["key"] for r in rows}
@@ -670,13 +687,15 @@ class Search(QObject):
                 rows = rest + files[:8] + web
             else:
                 rows = files
-        self.model.apply(rows)
+        (self.model.replace if asked else self.model.apply)(rows)
         message = ""
         if not rows and not self._busy:
             if self._mode == "clipboard" and self._clip_status:
                 message = self.i18n.text("clipboard_off" if self._clip_status == 2 else "clipboard_denied")
-            elif self._text.strip() or self._mode == "clipboard":
+            elif self._text.strip() or self._mode in ("clipboard", "windows"):
                 message = self.i18n.text("nothing")
+            elif self._mode in ("apps", "files"):
+                message = self.i18n.text("start_typing")
         if message != self._message:
             self._message = message
         self.stateChanged.emit()

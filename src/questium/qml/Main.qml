@@ -6,7 +6,8 @@ Item {
     id: root
     readonly property var t: i18n.t
     readonly property var c: theme.colors
-    readonly property var modes: ["all", "apps", "files", "windows", "clipboard", "emoji"].filter(m => m === "files" ? settings.values.files : m === "clipboard" ? settings.values.clips : true)
+    readonly property var everyMode: ["all", "apps", "files", "windows", "clipboard", "emoji"]
+    readonly property var modes: everyMode.filter(m => m === "files" ? settings.values.files : m === "clipboard" ? settings.values.clips : true)
     readonly property string iconFont: ["Segoe Fluent Icons", "Segoe MDL2 Assets"].find(f => Qt.fontFamilies().indexOf(f) >= 0) || "Segoe MDL2 Assets"
     property string panel: ""                 // "" or "settings"
     property string typed: ""                 // text another module handed over (Domium): it is in the box when the window opens
@@ -17,7 +18,9 @@ Item {
     property string chosen: ""                // the result the user moved to; it stays chosen when more results come
     property var pointer: null
     readonly property bool empty: mode === 0 && input.text.trim() === ""
-    readonly property bool grid: mode === 5
+    readonly property int kindNow: everyMode.indexOf(modes[mode])  // its place among all of them, for its name and its hint
+    readonly property bool grid: modes[mode] === "emoji"
+    onModesChanged: if (mode) { mode = 0; ask() }  // files or the clipboard were switched off or on
 
     function faded(hex, a) { const q = Qt.color(hex); return Qt.rgba(q.r, q.g, q.b, a) }
     function fill(text, name, value) { return text.replace("{" + name + "}", value) }
@@ -96,11 +99,11 @@ Item {
         property string emoji: ""
         property real size: 32
         width: size; height: size
-        Glyph { anchors.centerIn: parent; visible: picture.emoji === ""; opacity: image.opacity > 0 ? 0 : 1; name: picture.glyph; font.pixelSize: picture.size * 0.56 }
+        Glyph { anchors.centerIn: parent; visible: picture.emoji === "" && !image.painted; name: picture.glyph; font.pixelSize: picture.size * 0.56 }
         // an emoji is drawn by Questium as a picture on a worker thread (search.py, render_emoji): drawn here it would hold the window up
-        Image {
-            id: image; anchors.fill: parent; source: picture.source; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectFit; mipmap: true; asynchronous: true
-            opacity: status === Image.Ready ? 1 : 0
+        Crisp {
+            id: image; anchors.centerIn: parent; size: picture.size; source: picture.source; fillMode: Image.PreserveAspectFit; asynchronous: true
+            opacity: painted ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 140 } }
         }
     }
@@ -116,7 +119,7 @@ Item {
         opacity: Math.min(1, root.shown * 1.4); scale: 0.95 + 0.05 * root.shown; transformOrigin: Item.Top
         clip: true
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.tint(root.c.base, root.faded(root.c.accent, 0.10)) }
+            GradientStop { position: 0; color: Qt.tint(root.c.base, root.faded(root.c.accent, theme.light ? 0.035 : 0.10)) }
             GradientStop { position: 1; color: root.c.base }
         }
         Behavior on height { enabled: root.panel !== ""; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
@@ -135,7 +138,7 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 180 } }
             }
             Text {
-                anchors { right: parent.right; rightMargin: 18; top: parent.top; topMargin: 22 }
+                anchors { right: parent.right; rightMargin: 20; verticalCenter: input.verticalCenter }
                 objectName: "settingsButton"
                 text: ""; color: gear.containsMouse ? root.c.text : root.faded(root.c.muted, 0.7)
                 font { family: root.iconFont; pixelSize: 16 }
@@ -157,8 +160,8 @@ Item {
                     }
                 }
                 Label {
-                    anchors.verticalCenter: parent.verticalCenter; visible: !input.text
-                    text: root.t.hints[root.mode]; font { pixelSize: 24; weight: Font.Normal } color: root.faded(root.c.muted, 0.65)
+                    x: 4; anchors.verticalCenter: parent.verticalCenter; visible: !input.text  // beside the cursor, not under it
+                    text: root.t.hints[root.kindNow] || ""; font { pixelSize: 24; weight: Font.Normal } color: root.faded(root.c.muted, 0.65)
                 }
                 Keys.onPressed: e => {
                     e.accepted = true
@@ -192,7 +195,7 @@ Item {
                     spacing: 4
                     Repeater {
                         id: kinds
-                        model: root.t.modes
+                        model: root.modes.map(m => root.t.modes[root.everyMode.indexOf(m)])
                         Item {
                             id: kind
                             required property int index
@@ -301,11 +304,15 @@ Item {
                         NumberAnimation { property: "x"; from: 18; to: 0; duration: 240; easing.type: Easing.OutCubic }
                     }
                     displaced: Transition {
-                        NumberAnimation { properties: "x,y"; to: 0; duration: 1 }
                         NumberAnimation { property: "y"; duration: 210; easing.type: Easing.OutCubic }
+                        NumberAnimation { property: "x"; to: 0; duration: 100 }
                         NumberAnimation { property: "opacity"; to: 1; duration: 100 }
                     }
-                    move: Transition { NumberAnimation { property: "y"; duration: 210; easing.type: Easing.OutCubic } }
+                    move: Transition {
+                        NumberAnimation { property: "y"; duration: 210; easing.type: Easing.OutCubic }
+                        NumberAnimation { property: "x"; to: 0; duration: 100 }  // one that was still coming in
+                        NumberAnimation { property: "opacity"; to: 1; duration: 100 }
+                    }
                     delegate: Item {
                         id: row
                         required property int index
@@ -374,9 +381,9 @@ Item {
                         required property string icon
                         objectName: "cell " + key
                         width: GridView.view.cellWidth; height: 66
-                        Image {
-                            anchors.centerIn: parent; width: 40; height: 40; source: cell.icon; sourceSize: Qt.size(64, 64); asynchronous: true; mipmap: true
-                            opacity: status === Image.Ready ? 1 : 0
+                        Crisp {
+                            anchors.centerIn: parent; size: 40; source: cell.icon; asynchronous: true
+                            opacity: painted ? 1 : 0
                             scale: cell.GridView.isCurrentItem ? 1.15 : 1
                             Behavior on opacity { NumberAnimation { duration: 120 } }
                             Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
@@ -397,7 +404,7 @@ Item {
                     Label {
                         anchors { left: parent.left; leftMargin: 24; verticalCenter: parent.verticalCenter }
                         width: parent.width * 0.55; elide: Text.ElideRight; font.pixelSize: 12; color: root.c.accent
-                        text: root.grid ? (emoji.currentItem ? emoji.currentItem.title : "") : root.fill(root.t.results, "n", list.count)
+                        text: root.grid ? (emoji.currentItem ? emoji.currentItem.title : "") : list.count === 1 ? root.t.one_result : root.fill(root.t.results, "n", list.count)
                     }
                     Label {
                         anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
@@ -416,10 +423,6 @@ Item {
             opacity: root.panel ? 1 : 0; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
             onBack: { root.panel = ""; input.forceActiveFocus() }
-            backButton: Text {
-                text: ""; color: back.containsMouse ? root.c.accent : root.c.text; font { family: root.iconFont; pixelSize: 16 }
-                MouseArea { id: back; anchors { fill: parent; margins: -10 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: settingsPage.back() }
-            }
             SettingsGroup {
                 title: root.t.what_to_search
                 SettingSwitch { key: "files"; text: root.t.search_files }
