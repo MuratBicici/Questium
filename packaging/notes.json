@@ -1,4 +1,4 @@
 {
-  "en": "Results no longer fly over each other while typing: the new ones are simply there. Icons are sharp and no longer blink.",
-  "tr": "Yazarken sonuçlar artık birbirinin üstünden uçmuyor, yenileri doğrudan yerinde çıkıyor. Simgeler net ve kaybolmuyor."
+  "en": "Removing or updating it on its own waits until it has really closed, so nothing of it stays behind.",
+  "tr": "Tek başına kurulu olan kaldırılırken ve güncellenirken gerçekten kapanması bekleniyor, geride dosya kalmıyor."
 }
