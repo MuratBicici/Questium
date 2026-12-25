@@ -137,17 +137,15 @@ Item {
                 opacity: search.busy ? 0.45 : 1
                 Behavior on opacity { NumberAnimation { duration: 180 } }
             }
-            Text {
-                anchors { right: parent.right; rightMargin: 20; verticalCenter: input.verticalCenter }
-                objectName: "settingsButton"
-                text: ""; color: gear.containsMouse ? root.c.text : root.faded(root.c.muted, 0.7)
-                font { family: root.iconFont; pixelSize: 16 }
-                MouseArea { id: gear; anchors { fill: parent; margins: -8 } hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.panel = "settings"; root.forceActiveFocus() } }
+            Pill {
+                objectName: "settingsButton"; icon: "settings"; implicitHeight: 34
+                anchors { right: parent.right; rightMargin: 16; verticalCenter: input.verticalCenter }
+                onClicked: { root.panel = "settings"; root.forceActiveFocus() }
             }
             TextInput {
                 id: input
                 objectName: "input"
-                anchors { left: lens.right; leftMargin: 12; right: parent.right; rightMargin: 48 }
+                anchors { left: lens.right; leftMargin: 12; right: parent.right; rightMargin: 60 }
                 height: 72; verticalAlignment: TextInput.AlignVCenter; clip: true
                 color: root.c.text; selectionColor: root.c.accent; selectedTextColor: root.c.base; selectByMouse: true; maximumLength: 200
                 font { family: "Segoe UI Variable"; pixelSize: 24; weight: Font.DemiBold }
